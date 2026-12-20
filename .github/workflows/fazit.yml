@@ -8,8 +8,6 @@ on:
     - cron: '37 0,5,11 * * *'
 permissions:
   contents: write
-  pages: write
-  id-token: write
 concurrency: fazit
 jobs:
   feed:
@@ -26,15 +24,3 @@ jobs:
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Fazit aktualisiert"
             git push
           fi
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: public
-  deploy:
-    needs: feed
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}feed.xml
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deployment
