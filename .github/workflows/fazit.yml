@@ -1,0 +1,40 @@
+name: Fazit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['feed.mjs', '.github/workflows/fazit.yml']
+  schedule:
+    - cron: '37 0,5,11 * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: fazit
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: node feed.mjs
+      - name: Feed prüfen und Änderungen sichern
+        run: |
+          python3 -c 'import xml.etree.ElementTree as ET; assert ET.parse("public/feed.xml").findall("./channel/item/enclosure")'
+          git add public/feed.xml
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Fazit aktualisiert"
+            git push
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+  deploy:
+    needs: feed
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}feed.xml
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
